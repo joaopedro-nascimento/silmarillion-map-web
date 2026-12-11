@@ -1,6 +1,6 @@
 const ANO_MIN = 1;
 const ANO_MAX = 590;
-const PX_POR_ANO = 5;
+const PX_POR_ANO = 30;
 
 export function criarTimeline({ eventos, destacarLugares, abrirEvento, fecharPainel }) {
     const eventosOrdenados = Object.entries(eventos)
@@ -74,12 +74,12 @@ export function criarTimeline({ eventos, destacarLugares, abrirEvento, fecharPai
         conteudo.appendChild(barra);
 
         for (let ano = ANO_MIN; ano <= ANO_MAX; ano++) {
-            if (ano === ANO_MIN || ano % 50 === 0) {
+            if (ano === ANO_MIN || ano % 10 === 0) {
                 const marca = criar("tl-ano", "span");
                 marca.textContent = ano;
                 marca.style.left = x(ano) + "px";
                 conteudo.appendChild(marca);
-            } else if (ano % 10 === 0) {
+            } else {
                 const marca = criar("tl-marca", "span");
                 marca.style.left = x(ano) + "px";
                 conteudo.appendChild(marca);
@@ -133,7 +133,9 @@ export function criarTimeline({ eventos, destacarLugares, abrirEvento, fecharPai
 
     trilho.addEventListener("pointermove", e => {
         if (!arrastando) return;
-        trilho.scrollLeft = inicioScroll - (e.clientX - inicioX);
+        const deslocamento = e.clientX - inicioX;
+        if (Math.abs(deslocamento) > 3) fecharAoMover();
+        trilho.scrollLeft = inicioScroll - deslocamento;
     });
 
     function soltar() {
@@ -144,9 +146,12 @@ export function criarTimeline({ eventos, destacarLugares, abrirEvento, fecharPai
 
     trilho.addEventListener("wheel", e => {
         e.preventDefault();
+        fecharAoMover();
         const delta = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
-        trilho.scrollLeft += delta;
+        trilho.scrollLeft += delta * VELOCIDADE_RODA;
     }, { passive: false });
+
+    trilho.addEventListener("touchmove", fecharAoMover, { passive: true });
 
     function atualizarNavegacaoAno() {
         const nav = cartao.querySelector(".tl-cartao-nav");
@@ -217,6 +222,10 @@ export function criarTimeline({ eventos, destacarLugares, abrirEvento, fecharPai
         marcarAtivo();
         destacarLugares([]);
         cartao.classList.remove("aberto");
+    }
+
+    function fecharAoMover() {
+        if (cartao.classList.contains("aberto"))fecharCartao();
     }
 
     function irParaVizinho(direcao) {
